@@ -1,0 +1,226 @@
+-- 1. Cuantos productos tenemos actualmente en nuestro catalogo?
+
+Select count (*) as TotalProductos from DimProduct
+
+/*
+Para responder a esa pregunta, usamos la funcion Count(*) que cuenta todas las filas de la tabla productos, el select nos permite obtener el resultado
+y con AS le damos un nombre descriptivo a la columna para que sea mas claro el reporte
+*/
+
+
+-- 2. Cuales son los 10 productos mas caros que tenemos en el inventario?
+
+select top 10
+    ProductKey,
+    EnglishProductName,
+    ListPrice
+from DimProduct
+order by ListPrice DESC;
+
+/*
+Para encontrar los productos mas caros necesito ver el nombre y precio de los productos ordenados de mayor a menor, usando select top 10 para limitar
+el resultado a solo los primeros 10 registros, seleccionamos product key, el nombre del producto y el precio listado, la clave aqui es el order by listprice
+desc, que ordena el resultado por precio de forma desc, si no se lo colocó, mostraria los mas baratos primero
+*/
+
+-- 3. Cuantos clientes unicos tenemos registrados en nuestra base de datos?
+
+Select count (*) as TotalClientes from DimCustomer;
+
+/*
+Similiar al primer query, aqui contamos todas las filas de la tabla de clientes, cada fila representa a un cliente unico, 
+*/
+
+
+-- 4. Cuantos empleados tenemos actualmente y cuantos son hombres y cuantas son mujeres?
+
+Select 
+
+    Gender,
+    COUNT(*) As TotalEmpleados
+
+from DimEmployee
+GROUP by Gender;
+
+/*
+Acá se usa el concepto de group by, este query cuenta los empleados de lo corporacion pero los agrupa por genero
+Primero seleccionamos la columna genero, y luego contamos cuantos registros hay para cada valor de genero, el group by gender le dice a sql
+"agrupa a todos los que tengan el mismo generoy cuenta cuantos hay en cada grupo"
+*/
+
+
+-- 5. Cual es el monto total de ventas que hemos generado?
+
+select sum(SalesAmount) As VentasTotales
+
+from FactInternetSales
+
+
+/*
+
+Aqui utilice la funcion de agregacion "SUM" que suma todos los valores de la columna numerica, en este caso estoy sumando los valores de 
+Sales Amount donde se guardan las ventas por internet. sum se usa mucho para el analisis de datos porque nos permite obtener totales rapidamente
+
+*/
+
+
+-- 6. Cual es el ticket promedio de nuestras ventas? es decir, cuanto gasta en promedio un cliente por transaccion
+
+Select 
+    AVG(SalesAmount) as TicketPromedio
+
+from FactInternetSales
+
+
+/*
+    Acá se utiliza AVG para caluclar el promedio aritmetico de todos los valores de una columna, esto nos da una idea del valor tipico de una transaccion
+
+*/
+
+-- 7 . Cual fue la venta individual mas alta que hemos tenido ?
+
+
+    Select MAX(SalesAmount) as VentaMaxima
+    from FactInternetsales
+
+/*
+
+    Utilice la funcion max que encuentra el valor maximo de una columna numerica, en este caso estamos buscando el monto 
+    mas alto en la columna SalesAmount de todas las transacciones registradas
+
+*/
+
+
+--8 . Cuantas ventas hemos realizaod en total? necesito la cantidad, no el monto
+
+Select 
+    Count(*) as totalTransacciones
+from FactInternetSales
+
+
+/*
+
+    Volvemos a usar el count (*) pero ahora para la tabla de ventas, a diferencia del query 5 donde sumamos con sum, acá contamos cuantas filas
+    hay en total
+
+*/
+
+-- 9 . Cuantos productos diferentes tenemos en cada categoria de producto?
+
+SELECT 
+    EnglishProductCategoryName,
+    COUNT(*) AS TotalProductos
+FROM DimProduct p
+INNER JOIN DimProductSubcategory ps ON p.ProductSubcategoryKey = ps.ProductSubcategoryKey
+INNER JOIN DimProductCategory pc ON ps.ProductCategoryKey = pc.ProductCategoryKey
+GROUP BY EnglishProductCategoryName
+ORDER BY TotalProductos DESC;
+
+/*
+Acá hago uso de los joins, como los productos estan en una tabla (DimProduct) pero las categorias en otra, (DimProductCategory)
+necesitamos conectarlas, por eso hago uso del inner join, que une las tablas basandonse en una columna en comun despues agrupamos con el group by 
+por nombre de la categoria y contamos cuantos productos hay en cada grupo, finalmente ordenamos de mayor a menor
+*/
+
+
+--10. En que paises hemos realizado ventas y cuánto hemos vendido en cada uno
+
+SELECT
+ SalesTerritoryCountry,
+ Sum(SalesAmount) as VentasPorPais
+from FactInternetSales f
+inner join dimSalesTerritory t on f.SalesTerritoryKey = t.SalesTerritoryKey
+GROUP by SalesTerritoryCountry
+ORDER by VentasPorPais DESC
+
+/*
+
+Combinamos varios conceptos que ya vi antes, el uso de inner join para conectar la tabla de ventas con la tabla de territorios de ventas
+luego agrupamos con el group by por el codigo del pais y sumamos los montos de venta con SUM para cada pais
+
+*/
+
+
+--11. Cuales son los 5 clientes que mas han gastado en nuestra tienda?
+
+select top 5
+c.CustomerKey,
+c.FirstName + ' ' + c.LastName As NombreCompleto,
+SUM(f.SalesAmount) as TotalGastado
+
+from FactInternetSales f
+inner join DimCustomer c on f.CustomerKey = c.CustomerKey
+GROUP by c.CustomerKey, c.FirstName, c.LastName
+order by Totalgastado DESC
+
+/*
+Primero hacemos un JOIN entre las ventas y los clientes para conectar quién compró qué. Luego usamos el operador de concatenación (+) para juntar el nombre y apellido 
+en una sola columna más legible. Agrupamos por CustomerKey y los nombres (necesitamos incluir todas las 
+columnas no agregadas en el GROUP BY), y sumamos todos los montos de venta para cada cliente. 
+*/
+
+
+--12. Cuantas ventas hemos realizado cada año?
+
+Select 
+YEAR(OrderDate) as AÑO,
+count(*) As totalVentas
+from FactInternetSales GROUP by YEAR(OrderDate)
+order by Año
+
+
+/*
+La función YEAR() extrae solamente el año de una fecha completa. Por ejemplo, si OrderDate es '2023-05-15', YEAR(OrderDate) devuelve 2023
+Agrupamos por año usando GROUP BY YEAR(OrderDate) y contamos cuántas transacciones hubo en cada año.
+*/
+
+--13. cual ha sido nuestro ingreso total total por ventas en cada año?
+
+Select 
+    YEAR(OrderDate) as Año,
+    Sum(SalesAmount) as IngresoAnual
+
+from FactInternetSales 
+GROUP by year (OrderDate)
+order by año
+
+/*
+Este query es muy similar al anterior, pero en lugar de contar transacciones con COUNT, aquí sumo los montos con SUM(SalesAmount) 
+para obtener el ingreso total de cada año. Nuevamente uso YEAR(OrderDate) para extraer el año, agrupo por ese año, y ordeno cronológicamente. 
+*/
+
+--14. Que productos nunca se han vendido?
+
+Select p.ProductKey,
+p.EnglishProductName
+from DimProduct p
+left join FactInternetSales f on p.productkey = f.productkey
+Where f.productKey is null
+
+
+/*
+Aquí introduzco un concepto nuevo: el LEFT JOIN. A diferencia del INNER JOIN que solo muestra registros que tienen coincidencia en ambas tablas, 
+el LEFT JOIN me trae todos los productos aunque no tengan ventas. Luego uso WHERE f.ProductKey IS NULL para filtrar solo aquellos productos 
+que no tienen ninguna coincidencia en la tabla de ventas, es decir, los que nunca se vendieron. Este tipo de análisis es crucial 
+para identificar productos muertos en inventario, productos que necesitan mejor marketing, 
+*/
+
+--15. Cuanto vendimos en cada mes del ultimo año registrado en la base de datos?
+
+
+SELECT 
+    MONTH(OrderDate) AS Mes,
+    SUM(SalesAmount) AS VentasMensuales
+FROM FactInternetSales
+WHERE YEAR(OrderDate) = (SELECT MAX(YEAR(OrderDate)) FROM FactInternetSales)
+GROUP BY MONTH(OrderDate)
+ORDER BY Mes;
+
+
+/*
+
+Aquí combino varias técnicas. Primero uso MONTH(OrderDate) para extraer el mes de las fechas. Pero además introduzco un concepto nuevo: 
+la subconsulta. En el WHERE uso una subconsulta entre paréntesis que primero calcula cuál es el año máximo en la base de datos, 
+y luego filtro solo las ventas de ese año. 
+
+*/
